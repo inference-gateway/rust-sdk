@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.36.0](https://github.com/inference-gateway/rust-sdk/compare/0.35.0...0.36.0) (2026-12-05)
+
+### ✨ Features
+
+* sync schemas v1.17.0 and filter models by modality ([#220](https://github.com/inference-gateway/rust-sdk/issues/220)) ([718e34f](https://github.com/inference-gateway/rust-sdk/commit/718e34f0ecbd289b8c2e90d026bedf539015a3bf))
+
 ## [0.35.0](https://github.com/inference-gateway/rust-sdk/compare/0.34.0...0.35.0) (2026-12-05)
 
 ### ✨ Features
