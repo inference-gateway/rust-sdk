@@ -10,8 +10,8 @@ use crate::{
     CreateSFXRequestResponseFormat, CreateSpeechRequest, CreateTranscriptionRequest,
     CreateTranscriptionRequestResponseFormat, CreateTranscriptionRequestTimestampGranularitiesItem,
     DecisionQuestion, DecisionQuestionType, FinishReason, FunctionObject, FunctionParameters,
-    GatewayError, ImageSize, InferenceGatewayAPI, InferenceGatewayClient, MCP_PROTOCOL_VERSION,
-    McpjsonrpcRequest, Message, MessageContent, MessageRole, MessagesMessage,
+    GatewayError, ImageSize, InferenceGatewayAPI, InferenceGatewayClient, ListModelsQuery,
+    MCP_PROTOCOL_VERSION, McpjsonrpcRequest, Message, MessageContent, MessageRole, MessagesMessage,
     MessagesMessageContent, MessagesMessageRole, MessagesResponseContentBlock,
     MessagesResponseStopReason, MessagesStreamEvent, MessagesStreamEventType, Modality,
     PricingSource, Provider, ResponseFormatJsonObject, ResponseFormatJsonObjectType,
@@ -580,6 +580,53 @@ async fn test_list_models_filtered_by_modalities() -> Result<(), GatewayError> {
         .await?;
 
     assert_eq!(response.data[0].id, "local/whisper-tiny");
+    mock.assert();
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_list_models_query_combines_all_parameters() -> Result<(), GatewayError> {
+    let mut server = Server::new_async().await;
+
+    let raw_json_response = r#"{
+        "provider":"local",
+        "object":"list",
+        "data": [
+            {
+                "id": "local/whisper-tiny",
+                "object": "model",
+                "created": 1686935002,
+                "owned_by": "local",
+                "served_by": "local",
+                "modalities": { "input": ["audio"], "output": ["text"] }
+            }
+        ]
+    }"#;
+
+    let mock = server
+        .mock(
+            "GET",
+            "/v1/models?provider=local&include=modalities,pricing&input_modalities=audio&output_modalities=text",
+        )
+        .with_status(200)
+        .with_header("content-type", "application/json")
+        .with_body(raw_json_response)
+        .create();
+
+    let base_url = format!("{}/v1", server.url());
+    let client = InferenceGatewayClient::new(&base_url);
+    let response = client
+        .list_models_query(&ListModelsQuery {
+            provider: Some(Provider::Local),
+            include: vec!["modalities".into(), "pricing".into()],
+            input_modalities: vec![Modality::Audio],
+            output_modalities: vec![Modality::Text],
+        })
+        .await?;
+
+    assert_eq!(response.data[0].id, "local/whisper-tiny");
+    assert!(response.data[0].modalities.is_some());
     mock.assert();
 
     Ok(())
