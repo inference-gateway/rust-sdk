@@ -4121,7 +4121,13 @@ impl ::std::convert::TryFrom<::std::string::String> for Modality {
         value.parse()
     }
 }
-///Common model information
+/**Common model information. The gateway's built-in engines appear as
+models with `served_by: local` and `owned_by: inference-gateway` while
+their API is enabled: `local/whisper-tiny` (input `audio`, output
+`text`) with `TRANSCRIPTIONS_ENABLED`, `local/qwen3-tts` (input `text`,
+output `audio`) with `AUDIO_ENABLED`, and `local/musetalk` (input
+`audio` and `image`, output `video`) with `VIDEOS_ENABLED`.
+*/
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct Model {
     ///Context window information for the model (included when `include=context_window`)
@@ -4139,7 +4145,7 @@ pub struct Model {
     pub pricing: ::std::option::Option<Pricing>,
     pub served_by: Provider,
 }
-///The input and output modalities of a model, mirroring the models.dev dataset shape. Vision models accept `image` in `input`; image-generation models list `image` in `output` - when `output` carries `image` but not `text`, the model only generates images and cannot chat. Decision models list `decisions` in `output`: they answer the Decisions API (`POST /decisions`) with typed, probability-weighted answers, the same value llama.cpp advertises as `output_modalities` on its models listing.
+///The input and output modalities of a model, mirroring the models.dev dataset shape. Vision models accept `image` in `input`; image-generation models list `image` in `output` - when `output` carries `image` but not `text`, the model only generates images and cannot chat. Decision models list `decisions` in `output`: they answer the Decisions API (`POST /decisions`) with typed, probability-weighted answers, the same value llama.cpp advertises as `output_modalities` on its models listing. A model the community tables do not know has unknown modalities: it is listed when no modality filter is set and matches no `input_modalities` or `output_modalities` filter.
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct ModelModalities {
     pub input: ::std::vec::Vec<Modality>,
@@ -4232,7 +4238,11 @@ impl ::std::convert::TryFrom<::std::string::String> for PricingSource {
         value.parse()
     }
 }
-///`Provider`
+/**The provider a request is routed to, or that serves a model. `local`
+is the gateway itself: its built-in engines are listed as
+`local/<engine>` models and it is never configured - it has no API URL,
+no API key and no entry in `x-provider-configs`.
+*/
 #[derive(
     ::serde::Deserialize,
     ::serde::Serialize,
@@ -4282,6 +4292,8 @@ pub enum Provider {
     Webwright,
     #[serde(rename = "mirelo")]
     Mirelo,
+    #[serde(rename = "local")]
+    Local,
 }
 impl ::std::fmt::Display for Provider {
     fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
@@ -4304,6 +4316,7 @@ impl ::std::fmt::Display for Provider {
             Self::Zai => f.write_str("zai"),
             Self::Webwright => f.write_str("webwright"),
             Self::Mirelo => f.write_str("mirelo"),
+            Self::Local => f.write_str("local"),
         }
     }
 }
@@ -4329,6 +4342,7 @@ impl ::std::str::FromStr for Provider {
             "zai" => Ok(Self::Zai),
             "webwright" => Ok(Self::Webwright),
             "mirelo" => Ok(Self::Mirelo),
+            "local" => Ok(Self::Local),
             _ => Err("invalid value".into()),
         }
     }

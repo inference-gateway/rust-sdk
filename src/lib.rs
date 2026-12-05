@@ -152,6 +152,16 @@ pub trait InferenceGatewayAPI {
         include: &[&str],
     ) -> impl Future<Output = Result<ListModelsResponse, GatewayError>> + Send;
 
+    /// Lists available models whose modalities contain every given input and
+    /// output [`Modality`], optionally filtered by a provider. Empty slices
+    /// leave that side unfiltered.
+    fn list_models_filtered(
+        &self,
+        provider: Option<Provider>,
+        input_modalities: &[Modality],
+        output_modalities: &[Modality],
+    ) -> impl Future<Output = Result<ListModelsResponse, GatewayError>> + Send;
+
     /// Generates content using a specified model
     fn generate_content(
         &self,
@@ -571,6 +581,28 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         }
         if !include.is_empty() {
             query.push(format!("include={}", include.join(",")));
+        }
+        self.fetch_models(&query.join("&")).await
+    }
+
+    async fn list_models_filtered(
+        &self,
+        provider: Option<Provider>,
+        input_modalities: &[Modality],
+        output_modalities: &[Modality],
+    ) -> Result<ListModelsResponse, GatewayError> {
+        let mut query = Vec::new();
+        if let Some(provider) = provider {
+            query.push(format!("provider={provider}"));
+        }
+        for (name, modalities) in [
+            ("input_modalities", input_modalities),
+            ("output_modalities", output_modalities),
+        ] {
+            if !modalities.is_empty() {
+                let values: Vec<String> = modalities.iter().map(ToString::to_string).collect();
+                query.push(format!("{name}={}", values.join(",")));
+            }
         }
         self.fetch_models(&query.join("&")).await
     }
