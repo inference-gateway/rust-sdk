@@ -270,6 +270,20 @@ let transcribers: ListModelsResponse = client
         .await?;
 ```
 
+To combine the modality filters with `include` metadata in one request, pass
+a `ListModelsQuery` to `list_models_query` - only non-empty fields are sent:
+
+```rust
+let transcribers: ListModelsResponse = client
+        .list_models_query(&ListModelsQuery {
+            provider: Some(Provider::Local),
+            include: vec!["modalities".into(), "pricing".into()],
+            input_modalities: vec![Modality::Audio],
+            output_modalities: vec![Modality::Text],
+        })
+        .await?;
+```
+
 ### MCP JSON-RPC Endpoint
 
 The gateway also exposes itself as an MCP server on `POST /mcp`, aggregating

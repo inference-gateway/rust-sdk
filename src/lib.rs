@@ -130,6 +130,44 @@ impl std::fmt::Debug for InferenceGatewayClient {
     }
 }
 
+/// Query parameters for `GET /v1/models` - every field is optional and only
+/// non-empty ones are sent, so the metadata `include` list can be combined
+/// with the modality filters in one call.
+#[derive(Default, Clone, Debug)]
+pub struct ListModelsQuery {
+    pub provider: Option<Provider>,
+    pub include: Vec<String>,
+    pub input_modalities: Vec<Modality>,
+    pub output_modalities: Vec<Modality>,
+}
+
+impl ListModelsQuery {
+    fn to_query_string(&self) -> String {
+        let csv = |values: &[String]| values.join(",");
+        let modalities = |values: &[Modality]| {
+            values
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(",")
+        };
+        let mut query = Vec::new();
+        if let Some(provider) = &self.provider {
+            query.push(format!("provider={provider}"));
+        }
+        for (name, value) in [
+            ("include", csv(&self.include)),
+            ("input_modalities", modalities(&self.input_modalities)),
+            ("output_modalities", modalities(&self.output_modalities)),
+        ] {
+            if !value.is_empty() {
+                query.push(format!("{name}={value}"));
+            }
+        }
+        query.join("&")
+    }
+}
+
 /// Core API interface for the Inference Gateway
 pub trait InferenceGatewayAPI {
     /// Lists available models from all providers
@@ -160,6 +198,13 @@ pub trait InferenceGatewayAPI {
         provider: Option<Provider>,
         input_modalities: &[Modality],
         output_modalities: &[Modality],
+    ) -> impl Future<Output = Result<ListModelsResponse, GatewayError>> + Send;
+
+    /// Lists available models matching a [`ListModelsQuery`], combining the
+    /// provider, `include` metadata and modality filters in one request.
+    fn list_models_query(
+        &self,
+        query: &ListModelsQuery,
     ) -> impl Future<Output = Result<ListModelsResponse, GatewayError>> + Send;
 
     /// Generates content using a specified model
@@ -575,14 +620,12 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         provider: Option<Provider>,
         include: &[&str],
     ) -> Result<ListModelsResponse, GatewayError> {
-        let mut query = Vec::new();
-        if let Some(provider) = provider {
-            query.push(format!("provider={provider}"));
-        }
-        if !include.is_empty() {
-            query.push(format!("include={}", include.join(",")));
-        }
-        self.fetch_models(&query.join("&")).await
+        self.list_models_query(&ListModelsQuery {
+            provider,
+            include: include.iter().map(ToString::to_string).collect(),
+            ..Default::default()
+        })
+        .await
     }
 
     async fn list_models_filtered(
@@ -591,20 +634,20 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         input_modalities: &[Modality],
         output_modalities: &[Modality],
     ) -> Result<ListModelsResponse, GatewayError> {
-        let mut query = Vec::new();
-        if let Some(provider) = provider {
-            query.push(format!("provider={provider}"));
-        }
-        for (name, modalities) in [
-            ("input_modalities", input_modalities),
-            ("output_modalities", output_modalities),
-        ] {
-            if !modalities.is_empty() {
-                let values: Vec<String> = modalities.iter().map(ToString::to_string).collect();
-                query.push(format!("{name}={}", values.join(",")));
-            }
-        }
-        self.fetch_models(&query.join("&")).await
+        self.list_models_query(&ListModelsQuery {
+            provider,
+            input_modalities: input_modalities.to_vec(),
+            output_modalities: output_modalities.to_vec(),
+            ..Default::default()
+        })
+        .await
+    }
+
+    async fn list_models_query(
+        &self,
+        query: &ListModelsQuery,
+    ) -> Result<ListModelsResponse, GatewayError> {
+        self.fetch_models(&query.to_query_string()).await
     }
 
     async fn generate_content(
