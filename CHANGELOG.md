@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.37.0](https://github.com/inference-gateway/rust-sdk/compare/0.36.0...0.37.0) (2026-12-05)
+
+### ✨ Features
+
+* **client:** combine include metadata with the modality filters on list_models ([#222](https://github.com/inference-gateway/rust-sdk/issues/222)) ([26b39f3](https://github.com/inference-gateway/rust-sdk/commit/26b39f399b774ed0f005fe1f4ed1fb97b6f6daff))
+
 ## [0.36.0](https://github.com/inference-gateway/rust-sdk/compare/0.35.0...0.36.0) (2026-12-05)
 
 ### ✨ Features
