@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.35.0](https://github.com/inference-gateway/rust-sdk/compare/0.34.0...0.35.0) (2026-12-05)
+
+### ✨ Features
+
+* sync generated types with schemas v1.15.1 ([#218](https://github.com/inference-gateway/rust-sdk/issues/218)) ([034bba9](https://github.com/inference-gateway/rust-sdk/commit/034bba936aebe476c929c06b87922b4dc1a00846))
+* sync schemas v1.16.0 and add create_transcription ([#219](https://github.com/inference-gateway/rust-sdk/issues/219)) ([71cac7d](https://github.com/inference-gateway/rust-sdk/commit/71cac7d16e33adf48daf4121707f8aad3bffa3b1))
+
+### 👷 CI
+
+* **deps:** bump actions/create-github-app-token ([#216](https://github.com/inference-gateway/rust-sdk/issues/216)) ([529d46b](https://github.com/inference-gateway/rust-sdk/commit/529d46b542933d965ac57170b1810ef03cc7cc70))
+* **deps:** bump anyhow from 1.0.104 to 1.0.105 in the cargo group ([#217](https://github.com/inference-gateway/rust-sdk/issues/217)) ([9abfb32](https://github.com/inference-gateway/rust-sdk/commit/9abfb3227d9238b31bb789724dec666a13e13e31))
+
 ## [0.34.0](https://github.com/inference-gateway/rust-sdk/compare/0.33.1...0.34.0) (2026-11-17)
 
 ### ✨ Features
