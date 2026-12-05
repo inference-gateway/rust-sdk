@@ -1664,6 +1664,186 @@ impl ::std::default::Default for CreateSpeechRequestResponseFormat {
         CreateSpeechRequestResponseFormat::Mp3
     }
 }
+/**Request body for transcribing audio via the OpenAI-compatible Audio
+API.
+*/
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct CreateTranscriptionRequest {
+    /**The audio file object (not file name) to transcribe, in one of
+    these formats: flac, mp3, mp4, mpeg, mpga, m4a, ogg, wav, or webm.
+    The local engine (`local/whisper-tiny`) reads wav, mp3, flac and
+    ogg.*/
+    pub file: ::std::string::String,
+    /**The language of the input audio in ISO-639-1 format (e.g. `en`).
+    Supplying it improves accuracy and latency. Detected when unset.*/
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub language: ::std::option::Option<::std::string::String>,
+    /**Model ID to use for transcription (e.g. `local/whisper-tiny`).
+    Provider models are rejected with `400 Bad Request` until a
+    provider implements transcription.*/
+    pub model: ::std::string::String,
+    ///An optional text to guide the model's style or continue a previous audio segment. It should match the audio language.
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub prompt: ::std::option::Option<::std::string::String>,
+    ///The format of the transcription.
+    #[serde(default = "defaults::create_transcription_request_response_format")]
+    pub response_format: CreateTranscriptionRequestResponseFormat,
+    ///The sampling temperature, between 0 and 1.
+    #[serde(default = "defaults::create_transcription_request_temperature")]
+    pub temperature: f64,
+    /**The timestamp granularities to populate. `response_format` must be
+    `verbose_json` to use them. Segments are populated when unset, and
+    word timestamps add latency. Also accepted as
+    `timestamp_granularities[]`, the name OpenAI's SDKs send.*/
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub timestamp_granularities:
+        ::std::vec::Vec<CreateTranscriptionRequestTimestampGranularitiesItem>,
+}
+///The format of the transcription.
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum CreateTranscriptionRequestResponseFormat {
+    #[serde(rename = "json")]
+    Json,
+    #[serde(rename = "text")]
+    Text,
+    #[serde(rename = "srt")]
+    Srt,
+    #[serde(rename = "verbose_json")]
+    VerboseJson,
+    #[serde(rename = "vtt")]
+    Vtt,
+}
+impl ::std::fmt::Display for CreateTranscriptionRequestResponseFormat {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Json => f.write_str("json"),
+            Self::Text => f.write_str("text"),
+            Self::Srt => f.write_str("srt"),
+            Self::VerboseJson => f.write_str("verbose_json"),
+            Self::Vtt => f.write_str("vtt"),
+        }
+    }
+}
+impl ::std::str::FromStr for CreateTranscriptionRequestResponseFormat {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "json" => Ok(Self::Json),
+            "text" => Ok(Self::Text),
+            "srt" => Ok(Self::Srt),
+            "verbose_json" => Ok(Self::VerboseJson),
+            "vtt" => Ok(Self::Vtt),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for CreateTranscriptionRequestResponseFormat {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for CreateTranscriptionRequestResponseFormat {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::default::Default for CreateTranscriptionRequestResponseFormat {
+    fn default() -> Self {
+        CreateTranscriptionRequestResponseFormat::Json
+    }
+}
+///`CreateTranscriptionRequestTimestampGranularitiesItem`
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum CreateTranscriptionRequestTimestampGranularitiesItem {
+    #[serde(rename = "word")]
+    Word,
+    #[serde(rename = "segment")]
+    Segment,
+}
+impl ::std::fmt::Display for CreateTranscriptionRequestTimestampGranularitiesItem {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Word => f.write_str("word"),
+            Self::Segment => f.write_str("segment"),
+        }
+    }
+}
+impl ::std::str::FromStr for CreateTranscriptionRequestTimestampGranularitiesItem {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "word" => Ok(Self::Word),
+            "segment" => Ok(Self::Segment),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for CreateTranscriptionRequestTimestampGranularitiesItem {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String>
+    for CreateTranscriptionRequestTimestampGranularitiesItem
+{
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///A transcription of the input audio.
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct CreateTranscriptionResponseJson {
+    ///The transcribed text.
+    pub text: ::std::string::String,
+}
+/**A transcription of the input audio with its language, its duration and
+the timestamps asked for in `timestamp_granularities`.
+*/
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct CreateTranscriptionResponseVerboseJson {
+    ///The duration of the input audio in seconds.
+    pub duration: f64,
+    ///The language of the input audio.
+    pub language: ::std::string::String,
+    ///Segments of the transcribed text and their timestamps.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub segments: ::std::vec::Vec<TranscriptionSegment>,
+    ///The transcribed text.
+    pub text: ::std::string::String,
+    ///Extracted words and their timestamps.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub words: ::std::vec::Vec<TranscriptionWord>,
+}
 /**Request body for creating a video generation job, shaped like the
 Videos API OpenAI retired. Sent as `multipart/form-data`.
 */
@@ -6144,6 +6324,40 @@ pub struct ToolCallExtraContentGoogle {
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub thought_signature: ::std::option::Option<::std::string::String>,
 }
+///One transcribed segment and when it is spoken.
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct TranscriptionSegment {
+    ///Average logprob of the segment. If the value is lower than -1, consider the logprobs failed.
+    pub avg_logprob: f32,
+    ///Compression ratio of the segment. If the value is greater than 2.4, consider the compression failed.
+    pub compression_ratio: f32,
+    ///End time of the segment in seconds.
+    pub end: f32,
+    ///Unique identifier of the segment.
+    pub id: i64,
+    ///Probability of no speech in the segment. If the value is higher than 1.0 and the `avg_logprob` is below -1, consider this segment silent.
+    pub no_speech_prob: f32,
+    ///Seek offset of the segment.
+    pub seek: i64,
+    ///Start time of the segment in seconds.
+    pub start: f32,
+    ///Temperature parameter used for generating the segment.
+    pub temperature: f32,
+    ///Text content of the segment.
+    pub text: ::std::string::String,
+    ///Array of token IDs for the text content.
+    pub tokens: ::std::vec::Vec<i64>,
+}
+///One transcribed word and when it is spoken.
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct TranscriptionWord {
+    ///End time of the word in seconds.
+    pub end: f32,
+    ///Start time of the word in seconds.
+    pub start: f32,
+    ///The text content of the word.
+    pub word: ::std::string::String,
+}
 /**A video generation job. Returned by `POST /videos` and
 `GET /videos/{video_id}`.
 */
@@ -6308,6 +6522,13 @@ pub mod defaults {
     }
     pub(super) fn create_speech_request_speed() -> f64 {
         1_f64
+    }
+    pub(super) fn create_transcription_request_response_format()
+    -> super::CreateTranscriptionRequestResponseFormat {
+        super::CreateTranscriptionRequestResponseFormat::Json
+    }
+    pub(super) fn create_transcription_request_temperature() -> f64 {
+        0_f64
     }
     pub(super) fn create_video_request_start_offset_seconds() -> f64 {
         0_f64
