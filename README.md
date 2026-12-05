@@ -260,6 +260,16 @@ info!(
 );
 ```
 
+To discover models by what they accept and return, use
+`list_models_filtered` - a model matches when its modalities contain every
+listed value. For example, the gateway's built-in engines that transcribe:
+
+```rust
+let transcribers: ListModelsResponse = client
+        .list_models_filtered(Some(Provider::Local), &[Modality::Audio], &[Modality::Text])
+        .await?;
+```
+
 ### MCP JSON-RPC Endpoint
 
 The gateway also exposes itself as an MCP server on `POST /mcp`, aggregating
