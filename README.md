@@ -737,6 +737,10 @@ std::fs::write("speech.mp3", audio)?;
 URL, scores the clip, and `create_music` composes music from a prompt. See
 the [audio example](./examples/audio) for the full requests.
 
+`create_transcription` transcribes an audio upload (`POST /audio/transcriptions`)
+with the gateway's built-in `local/whisper-tiny` engine - see the
+[transcription example](./examples/transcription).
+
 ## Examples
 
 Runnable examples live in the [examples directory](./examples/) - see its [README](./examples/README.md) for the full list and instructions.

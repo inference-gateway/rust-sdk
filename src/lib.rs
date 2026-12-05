@@ -101,6 +101,16 @@ pub struct CreateImageEditRequest {
     pub response_format: Option<String>,
 }
 
+/// Result of [`InferenceGatewayAPI::create_transcription`].
+///
+/// `text` holds the transcript for every `response_format` - the plain,
+/// SRT or VTT body for the text formats. `verbose` is set for `verbose_json`.
+#[derive(Debug, Clone)]
+pub struct Transcription {
+    pub text: String,
+    pub verbose: Option<CreateTranscriptionResponseVerboseJson>,
+}
+
 /// Client for interacting with the Inference Gateway API
 pub struct InferenceGatewayClient {
     base_url: String,
@@ -280,6 +290,19 @@ pub trait InferenceGatewayAPI {
         provider: Option<Provider>,
         request: CreateMusicRequest,
     ) -> impl Future<Output = Result<Vec<u8>, GatewayError>> + Send;
+
+    /// Transcribes `audio` via the OpenAI-compatible Audio API
+    /// (`POST /audio/transcriptions`, multipart/form-data). The bytes are sent
+    /// as `file_name`, so `request.file` is ignored - the generated type cannot
+    /// carry the upload. Provider models return [`GatewayError::BadRequest`],
+    /// and a still-downloading local engine answers `503`.
+    fn create_transcription(
+        &self,
+        provider: Option<Provider>,
+        file_name: &str,
+        audio: Vec<u8>,
+        request: CreateTranscriptionRequest,
+    ) -> impl Future<Output = Result<Transcription, GatewayError>> + Send;
 
     /// Health probe - returns true on HTTP 200, false otherwise.
     fn health_check(&self) -> impl Future<Output = Result<bool, GatewayError>> + Send;
@@ -757,6 +780,61 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         request: CreateMusicRequest,
     ) -> Result<Vec<u8>, GatewayError> {
         self.post_audio("music", provider, &request).await
+    }
+
+    async fn create_transcription(
+        &self,
+        provider: Option<Provider>,
+        file_name: &str,
+        audio: Vec<u8>,
+        request: CreateTranscriptionRequest,
+    ) -> Result<Transcription, GatewayError> {
+        let mut url = format!("{}/audio/transcriptions", self.base_url);
+        if let Some(provider) = provider {
+            url = format!("{url}?provider={provider}");
+        }
+        let mut form = Form::new()
+            .part("file", Part::bytes(audio).file_name(file_name.to_string()))
+            .text("model", request.model)
+            .text("response_format", request.response_format.to_string())
+            .text("temperature", request.temperature.to_string());
+        if let Some(language) = request.language {
+            form = form.text("language", language);
+        }
+        if let Some(prompt) = request.prompt {
+            form = form.text("prompt", prompt);
+        }
+        for granularity in request.timestamp_granularities {
+            form = form.text("timestamp_granularities", granularity.to_string());
+        }
+        let mut req = self.client.post(&url);
+        if let Some(token) = &self.token {
+            req = req.bearer_auth(token);
+        }
+        let response = req.multipart(form).send().await?;
+        if response.status() != StatusCode::OK {
+            return Err(map_error_status(response.status(), response).await);
+        }
+        match request.response_format {
+            CreateTranscriptionRequestResponseFormat::VerboseJson => {
+                let verbose: CreateTranscriptionResponseVerboseJson = response.json().await?;
+                Ok(Transcription {
+                    text: verbose.text.clone(),
+                    verbose: Some(verbose),
+                })
+            }
+            CreateTranscriptionRequestResponseFormat::Json => {
+                let json: CreateTranscriptionResponseJson = response.json().await?;
+                Ok(Transcription {
+                    text: json.text,
+                    verbose: None,
+                })
+            }
+            _ => Ok(Transcription {
+                text: response.text().await?,
+                verbose: None,
+            }),
+        }
     }
 
     async fn health_check(&self) -> Result<bool, GatewayError> {

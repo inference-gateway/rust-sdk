@@ -7,7 +7,7 @@ Guidance for coding agents working in this repository. For user-facing usage doc
 
 A Rust 2024 Cargo workspace that publishes the `inference-gateway-sdk` crate: a thin
 client for the Inference Gateway HTTP API. Workspace members: `.` (the SDK),
-`tools/gen-types` (OpenAPI code generator), and `examples/{list,chat,messages,images}`
+`tools/gen-types` (OpenAPI code generator), and `examples/{list,chat,messages,images,decisions,audio,transcription}`
 (runnable example clients, `publish = false`).
 
 Hand-written code lives in `src/lib.rs` (`InferenceGatewayClient` plus the

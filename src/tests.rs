@@ -7,14 +7,16 @@ use crate::{
     CreateDecisionRequestInput, CreateImageEditRequest, CreateImageRequest,
     CreateImageRequestQuality, CreateMessagesRequest, CreateMusicRequest,
     CreateMusicRequestResponseFormat, CreateSFXRequest, CreateSFXRequestOutput,
-    CreateSFXRequestResponseFormat, CreateSpeechRequest, DecisionQuestion, DecisionQuestionType,
-    FinishReason, FunctionObject, FunctionParameters, GatewayError, ImageSize, InferenceGatewayAPI,
-    InferenceGatewayClient, MCP_PROTOCOL_VERSION, McpjsonrpcRequest, Message, MessageContent,
-    MessageRole, MessagesMessage, MessagesMessageContent, MessagesMessageRole,
-    MessagesResponseContentBlock, MessagesResponseStopReason, MessagesStreamEvent,
-    MessagesStreamEventType, PricingSource, Provider, ResponseFormatJsonObject,
-    ResponseFormatJsonObjectType, ResponseFormatJsonSchema, ResponseFormatJsonSchemaJsonSchema,
-    ResponseFormatJsonSchemaType, ResponseFormatText, ResponseFormatTextType,
+    CreateSFXRequestResponseFormat, CreateSpeechRequest, CreateTranscriptionRequest,
+    CreateTranscriptionRequestResponseFormat, CreateTranscriptionRequestTimestampGranularitiesItem,
+    DecisionQuestion, DecisionQuestionType, FinishReason, FunctionObject, FunctionParameters,
+    GatewayError, ImageSize, InferenceGatewayAPI, InferenceGatewayClient, MCP_PROTOCOL_VERSION,
+    McpjsonrpcRequest, Message, MessageContent, MessageRole, MessagesMessage,
+    MessagesMessageContent, MessagesMessageRole, MessagesResponseContentBlock,
+    MessagesResponseStopReason, MessagesStreamEvent, MessagesStreamEventType, PricingSource,
+    Provider, ResponseFormatJsonObject, ResponseFormatJsonObjectType, ResponseFormatJsonSchema,
+    ResponseFormatJsonSchemaJsonSchema, ResponseFormatJsonSchemaType, ResponseFormatText,
+    ResponseFormatTextType,
 };
 use futures_util::{StreamExt, pin_mut};
 use mockito::{Matcher, Server};
@@ -1563,6 +1565,86 @@ async fn test_create_speech() -> Result<(), GatewayError> {
         .await?;
 
     assert_eq!(response, audio_bytes);
+    mock.assert();
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_create_transcription() -> Result<(), GatewayError> {
+    let mut server = Server::new_async().await;
+
+    let mock = server
+        .mock("POST", "/v1/audio/transcriptions")
+        .match_header(
+            "content-type",
+            Matcher::Regex("multipart/form-data.*".to_string()),
+        )
+        .match_body(Matcher::AllOf(vec![
+            Matcher::Regex("name=\"file\"; filename=\"hello.wav\"".to_string()),
+            Matcher::Regex("local/whisper-tiny".to_string()),
+            Matcher::Regex("verbose_json".to_string()),
+            Matcher::Regex("name=\"timestamp_granularities\"\r\n\r\nword".to_string()),
+        ]))
+        .with_status(200)
+        .with_header("content-type", "application/json")
+        .with_body(r#"{"text":"Hello world","language":"en","duration":1.5,"words":[{"word":"Hello","start":0.0,"end":0.5}]}"#)
+        .create();
+
+    let base_url = format!("{}/v1", server.url());
+    let client = InferenceGatewayClient::new(&base_url);
+
+    let request = CreateTranscriptionRequest {
+        file: String::new(),
+        language: None,
+        model: "local/whisper-tiny".to_string(),
+        prompt: None,
+        response_format: CreateTranscriptionRequestResponseFormat::VerboseJson,
+        temperature: 0.0,
+        timestamp_granularities: vec![CreateTranscriptionRequestTimestampGranularitiesItem::Word],
+    };
+
+    let transcription = client
+        .create_transcription(None, "hello.wav", vec![1, 2, 3], request)
+        .await?;
+
+    assert_eq!(transcription.text, "Hello world");
+    let verbose = transcription.verbose.expect("verbose_json answer");
+    assert_eq!(verbose.language, "en");
+    assert_eq!(verbose.words[0].word, "Hello");
+    mock.assert();
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_create_transcription_text() -> Result<(), GatewayError> {
+    let mut server = Server::new_async().await;
+
+    let mock = server
+        .mock("POST", "/v1/audio/transcriptions")
+        .with_status(200)
+        .with_header("content-type", "text/plain")
+        .with_body("Hello world\n")
+        .create();
+
+    let base_url = format!("{}/v1", server.url());
+    let client = InferenceGatewayClient::new(&base_url);
+
+    let request = CreateTranscriptionRequest {
+        file: String::new(),
+        language: None,
+        model: "local/whisper-tiny".to_string(),
+        prompt: None,
+        response_format: CreateTranscriptionRequestResponseFormat::Text,
+        temperature: 0.0,
+        timestamp_granularities: vec![],
+    };
+
+    let transcription = client
+        .create_transcription(None, "hello.wav", vec![1, 2, 3], request)
+        .await?;
+
+    assert_eq!(transcription.text, "Hello world\n");
+    assert!(transcription.verbose.is_none());
     mock.assert();
     Ok(())
 }

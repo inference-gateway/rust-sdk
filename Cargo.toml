@@ -8,6 +8,7 @@ members = [
     "examples/images",
     "examples/decisions",
     "examples/audio",
+    "examples/transcription",
 ]
 
 [package]
