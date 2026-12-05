@@ -42,6 +42,8 @@ honors it automatically (the SDK uses `edition = "2024"`).
      and edits.
    - [Audio](./audio): Shows the audio generation endpoints - text to
      speech, sound effects, video scoring and music.
+   - [Transcription](./transcription): Transcribes a local wav file with the
+     gateway's built-in `local/whisper-tiny` engine.
    - [Decisions](./decisions): Shows the OpenAI Decisions API - structured
      answers about shared evidence.
 
@@ -165,6 +167,9 @@ PROVIDER=openai LLM=gpt-6-luna cargo run -p decisions-example
 # AUDIO_ENABLED=true, and setting VIDEO_URL to an https video also runs the
 # video-scoring example.
 PROVIDER=elevenlabs LLM=elevenlabs/eleven_multilingual_v2 cargo run -p audio-example
+
+# Transcription example (gateway must run with AUDIO_ENABLED=true)
+cargo run -p transcription-example -- ./speech.wav
 ```
 
 Run them against the gateway started in [Quick Start](#quick-start) - the
