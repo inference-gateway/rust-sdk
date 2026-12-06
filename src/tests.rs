@@ -16,7 +16,7 @@ use crate::{
     MessagesResponseStopReason, MessagesStreamEvent, MessagesStreamEventType, Modality,
     PricingSource, Provider, ResponseFormatJsonObject, ResponseFormatJsonObjectType,
     ResponseFormatJsonSchema, ResponseFormatJsonSchemaJsonSchema, ResponseFormatJsonSchemaType,
-    ResponseFormatText, ResponseFormatTextType,
+    ResponseFormatText, ResponseFormatTextType, SseParser,
 };
 use futures_util::{StreamExt, pin_mut};
 use mockito::{Matcher, Server};
@@ -50,6 +50,45 @@ fn function_params(value: serde_json::Value) -> FunctionParameters {
         .expect("function_params requires a JSON object")
         .clone();
     FunctionParameters(map)
+}
+
+type ExpectedEvent<'a> = (Option<&'a str>, &'a str);
+
+#[test]
+fn test_sse_parser_push_line() {
+    let cases: Vec<(&str, Vec<&str>, Vec<ExpectedEvent>)> = vec![
+        ("data only", vec!["data: hello", ""], vec![(None, "hello")]),
+        (
+            "event plus data",
+            vec!["event: message-start", "data: {\"a\":1}", ""],
+            vec![(Some("message-start"), "{\"a\":1}")],
+        ),
+        ("blank line without pending data", vec!["", ""], vec![]),
+        (
+            "unhandled retry field is ignored",
+            vec!["retry: 3000", "data: x", ""],
+            vec![(None, "x")],
+        ),
+        (
+            "event is reset between frames",
+            vec!["event: a", "data: 1", "", "data: 2", ""],
+            vec![(Some("a"), "1"), (None, "2")],
+        ),
+    ];
+
+    for (name, lines, expected) in cases {
+        let mut parser = SseParser::default();
+        let events: Vec<_> = lines
+            .into_iter()
+            .filter_map(|line| parser.push_line(line))
+            .collect();
+        let actual: Vec<_> = events
+            .iter()
+            .map(|e| (e.event.as_deref(), e.data.as_str()))
+            .collect();
+        assert_eq!(actual, expected, "case: {name}");
+        assert!(events.iter().all(|e| e.retry.is_none()), "case: {name}");
+    }
 }
 
 #[test]
