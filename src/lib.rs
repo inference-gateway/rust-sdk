@@ -562,31 +562,46 @@ fn sse_stream(
     async_stream::try_stream! {
         let response = request.send().await?;
         let mut stream = response.bytes_stream();
-        let mut current_event: Option<String> = None;
-        let mut current_data: Option<String> = None;
+        let mut parser = SseParser::default();
 
         while let Some(chunk) = stream.next().await {
             let chunk = chunk?;
-            let chunk_str = String::from_utf8_lossy(&chunk);
-
-            for line in chunk_str.lines() {
-                if line.is_empty() && current_data.is_some() {
-                    yield SSEvents {
-                        data: current_data.take().unwrap(),
-                        event: current_event.take(),
-                        retry: None,
-                    };
-                    continue;
-                }
-
-                if let Some(event) = line.strip_prefix("event:") {
-                    current_event = Some(event.trim().to_string());
-                } else if let Some(data) = line.strip_prefix("data:") {
-                    let processed_data = data.strip_suffix('\n').unwrap_or(data);
-                    current_data = Some(processed_data.trim().to_string());
+            for line in String::from_utf8_lossy(&chunk).lines() {
+                if let Some(event) = parser.push_line(line) {
+                    yield event;
                 }
             }
         }
+    }
+}
+
+/// Pure SSE frame parser that accumulates `event:` and `data:` lines into [`SSEvents`].
+///
+/// Kept free of I/O so the line rules can be unit-tested without an HTTP server.
+#[derive(Default)]
+struct SseParser {
+    event: Option<String>,
+    data: Option<String>,
+}
+
+impl SseParser {
+    /// Feeds one line and returns a complete event when a blank line ends a frame with data.
+    fn push_line(&mut self, line: &str) -> Option<SSEvents> {
+        if line.is_empty()
+            && let Some(data) = self.data.take()
+        {
+            return Some(SSEvents {
+                data,
+                event: self.event.take(),
+                retry: None,
+            });
+        }
+        if let Some(event) = line.strip_prefix("event:") {
+            self.event = Some(event.trim().to_string());
+        } else if let Some(data) = line.strip_prefix("data:") {
+            self.data = Some(data.trim().to_string());
+        }
+        None
     }
 }
 
