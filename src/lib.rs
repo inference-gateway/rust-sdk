@@ -583,36 +583,20 @@ where
     }
 }
 
-impl InferenceGatewayClient {
-    async fn fetch_models(&self, query: &str) -> Result<ListModelsResponse, GatewayError> {
-        let url = if query.is_empty() {
-            format!("{}/models", self.base_url)
-        } else {
-            format!("{}/models?{}", self.base_url, query)
-        };
-        let mut request = self.client.get(&url);
-        if let Some(token) = &self.token {
-            request = request.bearer_auth(token);
-        }
-
-        let response = request.send().await?;
-        match response.status() {
-            StatusCode::OK => Ok(response.json().await?),
-            status => Err(map_error_status(status, response).await),
-        }
-    }
-}
-
 impl InferenceGatewayAPI for InferenceGatewayClient {
     async fn list_models(&self) -> Result<ListModelsResponse, GatewayError> {
-        self.fetch_models("").await
+        self.list_models_query(&ListModelsQuery::default()).await
     }
 
     async fn list_models_by_provider(
         &self,
         provider: Provider,
     ) -> Result<ListModelsResponse, GatewayError> {
-        self.fetch_models(&format!("provider={provider}")).await
+        self.list_models_query(&ListModelsQuery {
+            provider: Some(provider),
+            ..Default::default()
+        })
+        .await
     }
 
     async fn list_models_with_include(
@@ -647,7 +631,22 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         &self,
         query: &ListModelsQuery,
     ) -> Result<ListModelsResponse, GatewayError> {
-        self.fetch_models(&query.to_query_string()).await
+        let query = query.to_query_string();
+        let url = if query.is_empty() {
+            format!("{}/models", self.base_url)
+        } else {
+            format!("{}/models?{}", self.base_url, query)
+        };
+        let mut request = self.client.get(&url);
+        if let Some(token) = &self.token {
+            request = request.bearer_auth(token);
+        }
+
+        let response = request.send().await?;
+        match response.status() {
+            StatusCode::OK => Ok(response.json().await?),
+            status => Err(map_error_status(status, response).await),
+        }
     }
 
     async fn generate_content(
