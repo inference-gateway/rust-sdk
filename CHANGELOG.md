@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.37.1](https://github.com/inference-gateway/rust-sdk/compare/0.37.0...0.37.1) (2026-12-07)
+
+### ♻️ Improvements
+
+* bump rust-toolchain to 1.100.1 ([#229](https://github.com/inference-gateway/rust-sdk/issues/229)) ([38d5d45](https://github.com/inference-gateway/rust-sdk/commit/38d5d45008183e6a3444d1b3c1a258eeddd852dd)), closes [#228](https://github.com/inference-gateway/rust-sdk/issues/228)
+* **client:** extract pure SSE frame parser from sse_stream ([#231](https://github.com/inference-gateway/rust-sdk/issues/231)) ([93ff077](https://github.com/inference-gateway/rust-sdk/commit/93ff0779b46ed18c67b8b32af869bc17c0f68d76))
+* **client:** extract shared url, auth and status helpers ([#232](https://github.com/inference-gateway/rust-sdk/issues/232)) ([84a1571](https://github.com/inference-gateway/rust-sdk/commit/84a1571c36d7b98fa6cbb67c400295f4c9df5102))
+* **client:** route list_models calls through ListModelsQuery ([#230](https://github.com/inference-gateway/rust-sdk/issues/230)) ([f50f293](https://github.com/inference-gateway/rust-sdk/commit/f50f2931ad5c73a0f304025d516bbc9ea6ae1a8a)), closes [#226](https://github.com/inference-gateway/rust-sdk/issues/226)
+
+### 🔧 Miscellaneous
+
+* **deps:** bump flox dependencies to latest ([#223](https://github.com/inference-gateway/rust-sdk/issues/223)) ([c88786d](https://github.com/inference-gateway/rust-sdk/commit/c88786d54414756fdae66bd73b27178c05afb414))
+* sync generated types with schemas v1.17.1 ([#224](https://github.com/inference-gateway/rust-sdk/issues/224)) ([cf1569f](https://github.com/inference-gateway/rust-sdk/commit/cf1569faf753153f65044cdd93e4284cdd76f48c))
+
 ## [0.37.0](https://github.com/inference-gateway/rust-sdk/compare/0.36.0...0.37.0) (2026-12-05)
 
 ### ✨ Features
