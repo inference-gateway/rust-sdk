@@ -27,7 +27,8 @@ use std::future::Future;
 
 use futures_util::{Stream, StreamExt};
 use reqwest::multipart::{Form, Part};
-use reqwest::{Client, StatusCode};
+use reqwest::{Client, RequestBuilder, StatusCode};
+use serde::de::DeserializeOwned;
 use thiserror::Error;
 
 /// Stream of Server-Sent Events (SSE) yielded by [`InferenceGatewayAPI::generate_content_stream`].
@@ -450,10 +451,19 @@ impl InferenceGatewayClient {
         self.root_url("/health")
     }
 
-    fn messages_url(&self, provider: Option<Provider>) -> String {
+    /// Builds a URL under the versioned API prefix, adding `?provider=` when one is given.
+    fn endpoint_url(&self, path: &str, provider: Option<Provider>) -> String {
         match provider {
-            Some(provider) => format!("{}/messages?provider={provider}", self.base_url),
-            None => format!("{}/messages", self.base_url),
+            Some(provider) => format!("{}{path}?provider={provider}", self.base_url),
+            None => format!("{}{path}", self.base_url),
+        }
+    }
+
+    /// Attaches the configured bearer token, if any, to `request`.
+    fn authorized(&self, request: RequestBuilder) -> RequestBuilder {
+        match &self.token {
+            Some(token) => request.bearer_auth(token),
+            None => request,
         }
     }
 
@@ -466,15 +476,12 @@ impl InferenceGatewayClient {
         provider: Option<Provider>,
         request: &impl serde::Serialize,
     ) -> Result<Vec<u8>, GatewayError> {
-        let mut url = format!("{}/audio/{path}", self.base_url);
-        if let Some(provider) = provider {
-            url = format!("{url}?provider={provider}");
-        }
-        let mut req = self.client.post(&url);
-        if let Some(token) = &self.token {
-            req = req.bearer_auth(token);
-        }
-        let response = req.json(request).send().await?;
+        let url = self.endpoint_url(&format!("/audio/{path}"), provider);
+        let response = self
+            .authorized(self.client.post(url))
+            .json(request)
+            .send()
+            .await?;
         match response.status() {
             StatusCode::OK => Ok(response.bytes().await?.to_vec()),
             status => Err(map_error_status(status, response).await),
@@ -539,21 +546,21 @@ async fn map_error_status(status: StatusCode, response: reqwest::Response) -> Ga
     }
 }
 
-fn sse_stream<B>(
-    client: Client,
-    token: Option<String>,
-    url: String,
-    body: B,
-) -> impl Stream<Item = Result<SSEvents, GatewayError>> + Send
-where
-    B: serde::Serialize + Send + 'static,
-{
+/// Decodes a `200` JSON body into `T`, mapping any other status to a [`GatewayError`].
+async fn json_or_error<T: DeserializeOwned>(
+    response: reqwest::Response,
+) -> Result<T, GatewayError> {
+    match response.status() {
+        StatusCode::OK => Ok(response.json().await?),
+        status => Err(map_error_status(status, response).await),
+    }
+}
+
+fn sse_stream(
+    request: RequestBuilder,
+) -> impl Stream<Item = Result<SSEvents, GatewayError>> + Send {
     async_stream::try_stream! {
-        let mut request = client.post(&url);
-        if let Some(token) = token {
-            request = request.bearer_auth(token);
-        }
-        let response = request.json(&body).send().await?;
+        let response = request.send().await?;
         let mut stream = response.bytes_stream();
         let mut parser = SseParser::default();
 
@@ -598,20 +605,28 @@ impl SseParser {
     }
 }
 
+impl InferenceGatewayClient {
+    async fn fetch_models(&self, query: &str) -> Result<ListModelsResponse, GatewayError> {
+        let url = if query.is_empty() {
+            format!("{}/models", self.base_url)
+        } else {
+            format!("{}/models?{}", self.base_url, query)
+        };
+        let response = self.authorized(self.client.get(url)).send().await?;
+        json_or_error(response).await
+    }
+}
+
 impl InferenceGatewayAPI for InferenceGatewayClient {
     async fn list_models(&self) -> Result<ListModelsResponse, GatewayError> {
-        self.list_models_query(&ListModelsQuery::default()).await
+        self.fetch_models("").await
     }
 
     async fn list_models_by_provider(
         &self,
         provider: Provider,
     ) -> Result<ListModelsResponse, GatewayError> {
-        self.list_models_query(&ListModelsQuery {
-            provider: Some(provider),
-            ..Default::default()
-        })
-        .await
+        self.fetch_models(&format!("provider={provider}")).await
     }
 
     async fn list_models_with_include(
@@ -646,22 +661,7 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         &self,
         query: &ListModelsQuery,
     ) -> Result<ListModelsResponse, GatewayError> {
-        let query = query.to_query_string();
-        let url = if query.is_empty() {
-            format!("{}/models", self.base_url)
-        } else {
-            format!("{}/models?{}", self.base_url, query)
-        };
-        let mut request = self.client.get(&url);
-        if let Some(token) = &self.token {
-            request = request.bearer_auth(token);
-        }
-
-        let response = request.send().await?;
-        match response.status() {
-            StatusCode::OK => Ok(response.json().await?),
-            status => Err(map_error_status(status, response).await),
-        }
+        self.fetch_models(&query.to_query_string()).await
     }
 
     async fn generate_content(
@@ -670,19 +670,14 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         model: &str,
         messages: Vec<Message>,
     ) -> Result<CreateChatCompletionResponse, GatewayError> {
-        let url = format!("{}/chat/completions?provider={}", self.base_url, provider);
-        let mut request = self.client.post(&url);
-        if let Some(token) = &self.token {
-            request = request.bearer_auth(token);
-        }
-
+        let url = self.endpoint_url("/chat/completions", Some(provider));
         let payload = self.build_chat_request(model, messages, false);
-        let response = request.json(&payload).send().await?;
-
-        match response.status() {
-            StatusCode::OK => Ok(response.json().await?),
-            status => Err(map_error_status(status, response).await),
-        }
+        let response = self
+            .authorized(self.client.post(url))
+            .json(&payload)
+            .send()
+            .await?;
+        json_or_error(response).await
     }
 
     fn generate_content_stream(
@@ -691,9 +686,9 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         model: &str,
         messages: Vec<Message>,
     ) -> impl Stream<Item = Result<SSEvents, GatewayError>> + Send {
-        let url = format!("{}/chat/completions?provider={}", self.base_url, provider);
+        let url = self.endpoint_url("/chat/completions", Some(provider));
         let request_body = self.build_chat_request(model, messages, true);
-        sse_stream(self.client.clone(), self.token.clone(), url, request_body)
+        sse_stream(self.authorized(self.client.post(url)).json(&request_body))
     }
 
     async fn create_message(
@@ -702,16 +697,13 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         mut request: CreateMessagesRequest,
     ) -> Result<MessagesResponse, GatewayError> {
         request.stream = false;
-        let mut req = self.client.post(self.messages_url(provider));
-        if let Some(token) = &self.token {
-            req = req.bearer_auth(token);
-        }
-
-        let response = req.json(&request).send().await?;
-        match response.status() {
-            StatusCode::OK => Ok(response.json().await?),
-            status => Err(map_error_status(status, response).await),
-        }
+        let url = self.endpoint_url("/messages", provider);
+        let response = self
+            .authorized(self.client.post(url))
+            .json(&request)
+            .send()
+            .await?;
+        json_or_error(response).await
     }
 
     fn create_message_stream(
@@ -720,12 +712,8 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         mut request: CreateMessagesRequest,
     ) -> impl Stream<Item = Result<SSEvents, GatewayError>> + Send {
         request.stream = true;
-        sse_stream(
-            self.client.clone(),
-            self.token.clone(),
-            self.messages_url(provider),
-            request,
-        )
+        let url = self.endpoint_url("/messages", provider);
+        sse_stream(self.authorized(self.client.post(url)).json(&request))
     }
 
     async fn mcp_json_rpc(
@@ -733,8 +721,7 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         request: McpjsonrpcRequest,
     ) -> Result<McpjsonrpcResponse, GatewayError> {
         let mut req = self
-            .client
-            .post(self.root_url("/mcp"))
+            .authorized(self.client.post(self.root_url("/mcp")))
             .header("MCP-Protocol-Version", request.protocol_version())
             .header("Mcp-Method", request.method.to_string());
         // `Mcp-Name` is required for `tools/call` and must equal `params.name`.
@@ -744,9 +731,6 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
             && let Some(serde_json::Value::String(name)) = request.params.get("name")
         {
             req = req.header("Mcp-Name", name.clone());
-        }
-        if let Some(token) = &self.token {
-            req = req.bearer_auth(token);
         }
 
         let response = req.json(&request).send().await?;
@@ -766,10 +750,7 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
     ) -> Result<OAuthProtectedResourceMetadata, GatewayError> {
         let url = self.root_url("/.well-known/oauth-protected-resource/mcp");
         let response = self.client.get(&url).send().await?;
-        match response.status() {
-            StatusCode::OK => Ok(response.json().await?),
-            status => Err(map_error_status(status, response).await),
-        }
+        json_or_error(response).await
     }
 
     async fn generate_image(
@@ -777,16 +758,13 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         provider: Provider,
         request: CreateImageRequest,
     ) -> Result<ImagesResponse, GatewayError> {
-        let url = format!("{}/images/generations?provider={}", self.base_url, provider);
-        let mut req = self.client.post(&url);
-        if let Some(token) = &self.token {
-            req = req.bearer_auth(token);
-        }
-        let response = req.json(&request).send().await?;
-        match response.status() {
-            StatusCode::OK => Ok(response.json().await?),
-            status => Err(map_error_status(status, response).await),
-        }
+        let url = self.endpoint_url("/images/generations", Some(provider));
+        let response = self
+            .authorized(self.client.post(url))
+            .json(&request)
+            .send()
+            .await?;
+        json_or_error(response).await
     }
 
     async fn create_decision(
@@ -794,16 +772,13 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         provider: Provider,
         request: CreateDecisionRequest,
     ) -> Result<Decision, GatewayError> {
-        let url = format!("{}/decisions?provider={}", self.base_url, provider);
-        let mut req = self.client.post(&url);
-        if let Some(token) = &self.token {
-            req = req.bearer_auth(token);
-        }
-        let response = req.json(&request).send().await?;
-        match response.status() {
-            StatusCode::OK => Ok(response.json().await?),
-            status => Err(map_error_status(status, response).await),
-        }
+        let url = self.endpoint_url("/decisions", Some(provider));
+        let response = self
+            .authorized(self.client.post(url))
+            .json(&request)
+            .send()
+            .await?;
+        json_or_error(response).await
     }
 
     async fn create_image_edit(
@@ -811,10 +786,7 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         provider: Option<Provider>,
         request: CreateImageEditRequest,
     ) -> Result<ImagesResponse, GatewayError> {
-        let mut url = format!("{}/images/edits", self.base_url);
-        if let Some(provider) = provider {
-            url = format!("{url}?provider={provider}");
-        }
+        let url = self.endpoint_url("/images/edits", provider);
         let mut form = Form::new()
             .part("image", Part::bytes(request.image).file_name("image"))
             .text("prompt", request.prompt);
@@ -836,15 +808,12 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         if let Some(response_format) = request.response_format {
             form = form.text("response_format", response_format);
         }
-        let mut req = self.client.post(&url);
-        if let Some(token) = &self.token {
-            req = req.bearer_auth(token);
-        }
-        let response = req.multipart(form).send().await?;
-        match response.status() {
-            StatusCode::OK => Ok(response.json().await?),
-            status => Err(map_error_status(status, response).await),
-        }
+        let response = self
+            .authorized(self.client.post(url))
+            .multipart(form)
+            .send()
+            .await?;
+        json_or_error(response).await
     }
 
     async fn create_speech(
@@ -878,10 +847,7 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         audio: Vec<u8>,
         request: CreateTranscriptionRequest,
     ) -> Result<Transcription, GatewayError> {
-        let mut url = format!("{}/audio/transcriptions", self.base_url);
-        if let Some(provider) = provider {
-            url = format!("{url}?provider={provider}");
-        }
+        let url = self.endpoint_url("/audio/transcriptions", provider);
         let mut form = Form::new()
             .part("file", Part::bytes(audio).file_name(file_name.to_string()))
             .text("model", request.model)
@@ -896,11 +862,11 @@ impl InferenceGatewayAPI for InferenceGatewayClient {
         for granularity in request.timestamp_granularities {
             form = form.text("timestamp_granularities", granularity.to_string());
         }
-        let mut req = self.client.post(&url);
-        if let Some(token) = &self.token {
-            req = req.bearer_auth(token);
-        }
-        let response = req.multipart(form).send().await?;
+        let response = self
+            .authorized(self.client.post(url))
+            .multipart(form)
+            .send()
+            .await?;
         if response.status() != StatusCode::OK {
             return Err(map_error_status(response.status(), response).await);
         }
