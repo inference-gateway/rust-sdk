@@ -4294,6 +4294,8 @@ pub enum Provider {
     Mirelo,
     #[serde(rename = "local")]
     Local,
+    #[serde(rename = "greenpt")]
+    Greenpt,
 }
 impl ::std::fmt::Display for Provider {
     fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
@@ -4317,6 +4319,7 @@ impl ::std::fmt::Display for Provider {
             Self::Webwright => f.write_str("webwright"),
             Self::Mirelo => f.write_str("mirelo"),
             Self::Local => f.write_str("local"),
+            Self::Greenpt => f.write_str("greenpt"),
         }
     }
 }
@@ -4343,6 +4346,7 @@ impl ::std::str::FromStr for Provider {
             "webwright" => Ok(Self::Webwright),
             "mirelo" => Ok(Self::Mirelo),
             "local" => Ok(Self::Local),
+            "greenpt" => Ok(Self::Greenpt),
             _ => Err("invalid value".into()),
         }
     }
