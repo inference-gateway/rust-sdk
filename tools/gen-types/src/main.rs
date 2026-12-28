@@ -69,15 +69,16 @@ fn main() -> Result<()> {
     };
 
     let mut settings = TypeSpaceSettings::default();
-    settings.with_struct_builder(false);
-    settings.with_derive("Clone".to_string());
+    settings.map_typespace_settings(|s| s.with_struct_builder(false));
 
     let mut type_space = TypeSpace::new(&settings);
     type_space
         .add_root_schema(root)
         .map_err(|e| anyhow!("typify add_root_schema: {e}"))?;
 
-    let body = type_space.to_stream();
+    let body = type_space
+        .to_stream()
+        .map_err(|e| anyhow!("typify to_stream: {e}"))?;
     let parsed: syn::File = syn::parse2(body).context("parsing typify output as Rust")?;
     let formatted = prettyplease::unparse(&parsed);
 
