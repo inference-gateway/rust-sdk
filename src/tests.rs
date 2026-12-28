@@ -1214,7 +1214,7 @@ async fn test_mcp_json_rpc_tools_call() -> Result<(), GatewayError> {
     assert!(request.id.is_some());
 
     let response = client.mcp_json_rpc(request).await?;
-    assert_eq!(response.jsonrpc, "2.0");
+    assert_eq!(response.jsonrpc.to_string(), "2.0");
     assert!(response.error.is_none());
     assert_eq!(response.result["resultType"], "complete");
 

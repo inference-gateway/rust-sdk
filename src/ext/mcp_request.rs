@@ -8,7 +8,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde_json::{Map, Value, json};
 
-use crate::generated::schemas::{McpjsonrpcRequest, McpjsonrpcRequestId, McpjsonrpcRequestMethod};
+use crate::generated::schemas::{
+    McpjsonrpcRequest, McpjsonrpcRequestId, McpjsonrpcRequestJsonrpc, McpjsonrpcRequestMethod,
+};
 
 /// The only MCP protocol version `POST /mcp` speaks.
 pub const MCP_PROTOCOL_VERSION: &str = "2026-07-28";
@@ -31,7 +33,7 @@ fn request(method: McpjsonrpcRequestMethod, mut params: Map<String, Value>) -> M
         id: Some(McpjsonrpcRequestId::Integer(
             NEXT_ID.fetch_add(1, Ordering::Relaxed) as i64,
         )),
-        jsonrpc: "2.0".to_string(),
+        jsonrpc: McpjsonrpcRequestJsonrpc::X20,
         method,
         params,
     }
