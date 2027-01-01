@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.38.0](https://github.com/inference-gateway/rust-sdk/compare/0.37.1...0.38.0) (2027-01-01)
+
+### ✨ Features
+
+* sync generated types with schemas v1.19.0 ([#239](https://github.com/inference-gateway/rust-sdk/issues/239)) ([e96c614](https://github.com/inference-gateway/rust-sdk/commit/e96c614a627b5f3b3bf049241191da8e75acef34))
+* sync generated types with schemas v1.21.0 ([#242](https://github.com/inference-gateway/rust-sdk/issues/242)) ([a95d2c7](https://github.com/inference-gateway/rust-sdk/commit/a95d2c7702a94db7f3e0c01312bb35b305c2b089))
+
+### 👷 CI
+
+* **deps:** bump actions-rust-lang/setup-rust-toolchain ([#237](https://github.com/inference-gateway/rust-sdk/issues/237)) ([ab8108e](https://github.com/inference-gateway/rust-sdk/commit/ab8108eaf779d98daf6a2189aa7e7db5a322acd4))
+* **deps:** bump actions/create-github-app-token ([#241](https://github.com/inference-gateway/rust-sdk/issues/241)) ([6b7ca24](https://github.com/inference-gateway/rust-sdk/commit/6b7ca24de047c1be1532024591218abb86e16735))
+* **deps:** bump actions/setup-node ([#233](https://github.com/inference-gateway/rust-sdk/issues/233)) ([4b39dfe](https://github.com/inference-gateway/rust-sdk/commit/4b39dfe8785fc1714c1c8898831612aef4ff3d02))
+* **deps:** bump the cargo group with 3 updates ([#235](https://github.com/inference-gateway/rust-sdk/issues/235)) ([9f423b0](https://github.com/inference-gateway/rust-sdk/commit/9f423b0e94a0686dd809c57c389c8fa3132fe2e3))
+* **deps:** bump the cargo group with 3 updates ([#240](https://github.com/inference-gateway/rust-sdk/issues/240)) ([635dc4c](https://github.com/inference-gateway/rust-sdk/commit/635dc4c2bbf8cf460d151668507aa9d95b365cdb))
+* **deps:** bump tokio from 1.54.1 to 1.54.2 in the cargo group ([#236](https://github.com/inference-gateway/rust-sdk/issues/236)) ([5515b9d](https://github.com/inference-gateway/rust-sdk/commit/5515b9d1d595338a705ce7f258ae0d35bf3ccc28))
+* **release:** bump semantic-release to 26.0.1 on node 26 ([#234](https://github.com/inference-gateway/rust-sdk/issues/234)) ([90b6eb0](https://github.com/inference-gateway/rust-sdk/commit/90b6eb068ff6e386ac15e6fe010acfe39dda4776))
+* set up orchestrators from repos.yaml ([#238](https://github.com/inference-gateway/rust-sdk/issues/238)) ([0a4dbc5](https://github.com/inference-gateway/rust-sdk/commit/0a4dbc5c22a66d70a97cf15f767d7e1e95e0eebd))
+
 ## [0.37.1](https://github.com/inference-gateway/rust-sdk/compare/0.37.0...0.37.1) (2026-12-07)
 
 ### ♻️ Improvements
