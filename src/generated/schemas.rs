@@ -514,7 +514,7 @@ pub struct CreateChatCompletionRequest {
      */
     #[serde(default)]
     pub presence_penalty: f64,
-    /**Constrains effort on reasoning for reasoning models. Currently supported values are `minimal`, `low`, `medium`, and `high`. Reducing reasoning effort can result in faster responses and fewer tokens used on reasoning in a response.
+    /**Constrains effort on reasoning for reasoning models. `none` switches reasoning off on models that allow it, and the other values run from `minimal` to `max`. Each model supports a subset of them, and the model's provider rejects a value it does not have. Reducing reasoning effort can result in faster responses and fewer tokens used on reasoning in a response.
      */
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub reasoning_effort: ::std::option::Option<CreateChatCompletionRequestReasoningEffort>,
@@ -564,7 +564,7 @@ pub struct CreateChatCompletionRequest {
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub user: ::std::option::Option<::std::string::String>,
 }
-/**Constrains effort on reasoning for reasoning models. Currently supported values are `minimal`, `low`, `medium`, and `high`. Reducing reasoning effort can result in faster responses and fewer tokens used on reasoning in a response.
+/**Constrains effort on reasoning for reasoning models. `none` switches reasoning off on models that allow it, and the other values run from `minimal` to `max`. Each model supports a subset of them, and the model's provider rejects a value it does not have. Reducing reasoning effort can result in faster responses and fewer tokens used on reasoning in a response.
  */
 #[derive(
     ::serde::Deserialize,
@@ -579,6 +579,8 @@ pub struct CreateChatCompletionRequest {
     PartialOrd,
 )]
 pub enum CreateChatCompletionRequestReasoningEffort {
+    #[serde(rename = "none")]
+    None,
     #[serde(rename = "minimal")]
     Minimal,
     #[serde(rename = "low")]
@@ -587,14 +589,21 @@ pub enum CreateChatCompletionRequestReasoningEffort {
     Medium,
     #[serde(rename = "high")]
     High,
+    #[serde(rename = "xhigh")]
+    Xhigh,
+    #[serde(rename = "max")]
+    Max,
 }
 impl ::std::fmt::Display for CreateChatCompletionRequestReasoningEffort {
     fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
+            Self::None => f.write_str("none"),
             Self::Minimal => f.write_str("minimal"),
             Self::Low => f.write_str("low"),
             Self::Medium => f.write_str("medium"),
             Self::High => f.write_str("high"),
+            Self::Xhigh => f.write_str("xhigh"),
+            Self::Max => f.write_str("max"),
         }
     }
 }
@@ -602,10 +611,13 @@ impl ::std::str::FromStr for CreateChatCompletionRequestReasoningEffort {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         match value {
+            "none" => Ok(Self::None),
             "minimal" => Ok(Self::Minimal),
             "low" => Ok(Self::Low),
             "medium" => Ok(Self::Medium),
             "high" => Ok(Self::High),
+            "xhigh" => Ok(Self::Xhigh),
+            "max" => Ok(Self::Max),
             _ => Err("invalid value".into()),
         }
     }
@@ -5519,7 +5531,7 @@ impl ::std::convert::TryFrom<::std::string::String> for ResponseOutputTextType {
 ///Configuration options for reasoning models.
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct ResponseReasoning {
-    /**Constrains the effort on reasoning for reasoning models. Reducing effort can result in faster responses and fewer reasoning tokens.
+    /**Constrains the effort on reasoning for reasoning models. `none` switches reasoning off on models that allow it. Each model supports a subset of the values, and the model's provider rejects a value it does not have. Reducing effort can result in faster responses and fewer reasoning tokens.
      */
     #[serde(default = "defaults::response_reasoning_effort")]
     pub effort: ResponseReasoningEffort,
@@ -5536,7 +5548,7 @@ impl ::std::default::Default for ResponseReasoning {
         }
     }
 }
-/**Constrains the effort on reasoning for reasoning models. Reducing effort can result in faster responses and fewer reasoning tokens.
+/**Constrains the effort on reasoning for reasoning models. `none` switches reasoning off on models that allow it. Each model supports a subset of the values, and the model's provider rejects a value it does not have. Reducing effort can result in faster responses and fewer reasoning tokens.
  */
 #[derive(
     ::serde::Deserialize,
@@ -5551,6 +5563,8 @@ impl ::std::default::Default for ResponseReasoning {
     PartialOrd,
 )]
 pub enum ResponseReasoningEffort {
+    #[serde(rename = "none")]
+    None,
     #[serde(rename = "minimal")]
     Minimal,
     #[serde(rename = "low")]
@@ -5559,14 +5573,21 @@ pub enum ResponseReasoningEffort {
     Medium,
     #[serde(rename = "high")]
     High,
+    #[serde(rename = "xhigh")]
+    Xhigh,
+    #[serde(rename = "max")]
+    Max,
 }
 impl ::std::fmt::Display for ResponseReasoningEffort {
     fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
+            Self::None => f.write_str("none"),
             Self::Minimal => f.write_str("minimal"),
             Self::Low => f.write_str("low"),
             Self::Medium => f.write_str("medium"),
             Self::High => f.write_str("high"),
+            Self::Xhigh => f.write_str("xhigh"),
+            Self::Max => f.write_str("max"),
         }
     }
 }
@@ -5574,10 +5595,13 @@ impl ::std::str::FromStr for ResponseReasoningEffort {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         match value {
+            "none" => Ok(Self::None),
             "minimal" => Ok(Self::Minimal),
             "low" => Ok(Self::Low),
             "medium" => Ok(Self::Medium),
             "high" => Ok(Self::High),
+            "xhigh" => Ok(Self::Xhigh),
+            "max" => Ok(Self::Max),
             _ => Err("invalid value".into()),
         }
     }
