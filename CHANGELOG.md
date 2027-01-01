@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.39.0](https://github.com/inference-gateway/rust-sdk/compare/0.38.0...0.39.0) (2027-01-01)
+
+### ✨ Features
+
+* sync generated types with schemas v1.22.0 ([#243](https://github.com/inference-gateway/rust-sdk/issues/243)) ([baaf171](https://github.com/inference-gateway/rust-sdk/commit/baaf1716b58654b71d8376fe02b4ad2b6e9fcf52))
+
 ## [0.38.0](https://github.com/inference-gateway/rust-sdk/compare/0.37.1...0.38.0) (2027-01-01)
 
 ### ✨ Features
