@@ -4397,6 +4397,8 @@ pub enum Provider {
     Martllm,
     #[serde(rename = "nexroute")]
     Nexroute,
+    #[serde(rename = "aiapi_network")]
+    AiapiNetwork,
 }
 impl ::std::fmt::Display for Provider {
     fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
@@ -4423,6 +4425,7 @@ impl ::std::fmt::Display for Provider {
             Self::Greenpt => f.write_str("greenpt"),
             Self::Martllm => f.write_str("martllm"),
             Self::Nexroute => f.write_str("nexroute"),
+            Self::AiapiNetwork => f.write_str("aiapi_network"),
         }
     }
 }
@@ -4452,6 +4455,7 @@ impl ::std::str::FromStr for Provider {
             "greenpt" => Ok(Self::Greenpt),
             "martllm" => Ok(Self::Martllm),
             "nexroute" => Ok(Self::Nexroute),
+            "aiapi_network" => Ok(Self::AiapiNetwork),
             _ => Err("invalid value".into()),
         }
     }
